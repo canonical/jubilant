@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
 
       - name: Run linting and static type checking
         run: make lint
@@ -62,7 +62,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
 
       - name: Run unit tests
         run: make unit
@@ -82,15 +82,15 @@ jobs:
         run: |
           # 4.1/stable does not exist yet, so it is only included for non-stable risks.
           if [ "$EVENT_NAME" = "schedule" ]; then
-            CHANNELS='["3/stable", "3/edge", "4.0/stable", "4.0/edge", "4.1/edge"]'
+            CHANNELS='["3.6/stable", "3.6/edge", "4.0/stable", "4.0/edge", "4.1/edge"]'
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             if [ "$INPUT_CHANNEL" = "stable" ]; then
-              CHANNELS='["3/stable", "4.0/stable"]'
+              CHANNELS='["3.6/stable", "4.0/stable"]'
             else
-              CHANNELS="[\"3/$INPUT_CHANNEL\", \"4.0/$INPUT_CHANNEL\", \"4.1/$INPUT_CHANNEL\"]"
+              CHANNELS="[\"3.6/$INPUT_CHANNEL\", \"4.0/$INPUT_CHANNEL\", \"4.1/$INPUT_CHANNEL\"]"
             fi
           else
-            CHANNELS='["3/stable", "4.0/stable"]'
+            CHANNELS='["3.6/stable", "4.0/stable"]'
           fi
           echo "juju-channels=$CHANNELS" >> "$GITHUB_OUTPUT"
 
@@ -114,7 +114,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
 
       - name: Install concierge
         run: sudo snap install --classic concierge
@@ -150,7 +150,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
 
       - name: Install concierge
         run: sudo snap install --classic concierge

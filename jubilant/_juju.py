@@ -411,7 +411,7 @@ class Juju:
         attach_storage: str | Iterable[str] | None = None,
         num_units: int = 1,
         to: str | Iterable[str] | None = None,
-    ):
+    ) -> None:
         """Add one or more units to a deployed application.
 
         Args:
@@ -1081,9 +1081,10 @@ class Juju:
         path: str | pathlib.Path | None = None,
         resources: Mapping[str, str] | None = None,
         revision: int | None = None,
+        switch: str | pathlib.Path | None = None,
         storage: Mapping[str, str] | None = None,
         trust: bool = False,
-    ):
+    ) -> None:
         """Refresh (upgrade) an application's charm.
 
         Args:
@@ -1096,12 +1097,21 @@ class Juju:
             resources: Specify named resources to use for deployment, for example:
                 ``{'bin': '/path/to/some/binary'}``.
             revision: Charmhub revision number to deploy.
+            switch: Crossgrade to a different charm, given as a Charmhub name or a local
+                path, for example, ``'postgresql'``.
             storage: Constraints for named storage(s), for example, ``{'data': 'tmpfs,1G'}``.
             trust: If true, allows charm to run hooks that require access to cloud credentials.
         """
         args = ['refresh', app]
 
-        with self._deploy_tempdir(path, resources) as (path, resources):
+        with self._deploy_tempdir(path if path is not None else switch, resources) as (
+            temp_charm,
+            resources,
+        ):
+            if path is not None:
+                path = temp_charm
+            elif switch is not None:
+                switch = temp_charm
             if base is not None:
                 args.extend(['--base', base])
             if channel is not None:
@@ -1118,6 +1128,8 @@ class Juju:
                     args.extend(['--resource', f'{k}={v}'])
             if revision is not None:
                 args.extend(['--revision', str(revision)])
+            if switch is not None:
+                args.extend(['--switch', str(switch)])
             if storage is not None:
                 for k, v in storage.items():
                     args.extend(['--storage', f'{k}={v}'])
@@ -1459,6 +1471,12 @@ class Juju:
     ) -> Secret | RevealedSecret:
         """Get the content of a secret.
 
+        Secret labels are not unique: for example, each unit of an application can own a
+        secret with the same label. Older versions of Juju return all matching secrets
+        when *identifier* is a label, in which case this method returns the first one.
+        Current versions of Juju raise an error if a label matches more than one secret.
+        To get a specific secret reliably, use its URI.
+
         Args:
             identifier: Name or URI of the secret to return.
             reveal: Whether to reveal the secret content.
@@ -1717,15 +1735,16 @@ class Juju:
                 should raise an error (:class:`WaitError`).
             delay: Delay in seconds between status calls.
             timeout: Overall timeout in seconds; :class:`TimeoutError` is raised if this
-                is reached. If not specified, uses the *wait_timeout* specified when the
-                instance was created.
+                is reached, including when a status call is still running at the deadline.
+                If not specified, uses the *wait_timeout* specified when the instance was
+                created.
             successes: Number of times *ready* must return ``True`` for the wait to succeed.
 
         Raises:
-            TimeoutError: If the *timeout* is reached. A string representation
-                of the last status, if any, is added as an exception note.
-            WaitError: If the *error* callable returns ``True``. A string representation
-                of the last status is added as an exception note.
+            TimeoutError: If the *timeout* is reached. The exception message includes how long
+                the wait took, and a string representation of the last status, if any.
+            WaitError: If the *error* callable returns ``True``. The exception message includes
+                how long the wait took and a string representation of the last status.
         """
         if timeout is None:
             timeout = self.wait_timeout
@@ -1737,7 +1756,13 @@ class Juju:
         while time.monotonic() - start < timeout:
             prev_status = status
 
-            stdout, _ = self._cli('status', '--format', 'json', log=False)
+            # Bound the status call by the time left, so that a hung "juju status" (for
+            # example, when the controller is unreachable) can't overrun the overall timeout.
+            remaining = timeout - (time.monotonic() - start)
+            try:
+                stdout, _ = self._cli('status', '--format', 'json', log=False, timeout=remaining)
+            except subprocess.TimeoutExpired:
+                break
             result = json.loads(stdout)
             status = Status._from_dict(result)
 
