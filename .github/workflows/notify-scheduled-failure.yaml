@@ -6,17 +6,21 @@ name: Notify on scheduled failure
 # `permissions: issues: write` plus `actions: read`, and grant access to
 # `secrets.OPENROUTER_API_KEY`.
 #
+# github.workflow and github.run_id refer to the scheduled workflow that failed.
+#
 # 1. `notify` opens or comments on an issue. No LLM and no secrets: once it
 #    has run, a notification exists.
-# 2. `enrich` (ai-failure-enrich.yaml) rewrites that issue into something
-#    worth reading. If its key or environment is missing, we still have 1.
+# 2. `enrich` rewrites that issue into something worth reading. If its key or
+#    environment is missing, we still have 1.
 
 on:
   workflow_call:
     secrets:
-      # For ai-failure-enrich.yaml -- can only be read in the ai-failure-triage environment.
+      # For the enrich job -- can only be read in the ai-failure-triage environment.
       OPENROUTER_API_KEY:
         required: false
+
+permissions: {}
 
 jobs:
   notify:
@@ -32,58 +36,44 @@ jobs:
       issue: ${{ steps.notify.outputs.issue }}
       origin: ${{ steps.notify.outputs.origin }}
     steps:
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        with:
+          enable-cache: false
       - name: Create or comment on issue, deduping by workflow name
         id: notify
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW_NAME: ${{ github.workflow }}  # The workflow that called this one.
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
+          WORKFLOW_NAME: ${{ github.workflow }}  # The workflow that failed.
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          marker="<!-- ai-failure-notifications:run=$RUN_ID:origin="
-
-          # Find an open issue with a "Workflow: <name>" footer line, in its
-          # body or in a comment. Enrichment rewrites the title and body but
-          # always keeps this footer, and the issue this job opens has it too.
-          # Search ignores the colon and matches any issue containing the
-          # phrase "workflow <name>". That also matches a workflow whose name
-          # starts with this one, so keep only exact footer lines.
-          match=$(gh issue list --repo "$REPO" --state open \
-            --search "\"Workflow: $WORKFLOW_NAME\"" \
-            --json number,body,comments --limit 20 \
-            | jq -r --arg line "Workflow: $WORKFLOW_NAME" '
-                [.[] | select([.body, .comments[].body]
-                  | map(split("\n")[] | rtrimstr("\r"))
-                  | any(. == $line))]
-                | .[0].number // empty')
-
-          if [[ -n "$match" ]]; then
-            comment_body="Scheduled workflow '$WORKFLOW_NAME' failed again: $RUN_URL"$'\n\n'"${marker}comment -->"
-            gh issue comment "$match" --repo "$REPO" --body "$comment_body"
-            echo "issue=$match" >> "$GITHUB_OUTPUT"
-            echo "origin=comment" >> "$GITHUB_OUTPUT"
-          else
-            issue_body="Scheduled workflow '$WORKFLOW_NAME' failed: $RUN_URL"$'\n\n'"Workflow: $WORKFLOW_NAME"$'\n\n'"${marker}new -->"
-            # `gh issue create` prints the new issue's URL; the number is its
-            # last path segment.
-            issue_url=$(gh issue create --repo "$REPO" \
-              --title "Scheduled workflow '$WORKFLOW_NAME' failed" \
-              --body "$issue_body")
-            echo "issue=${issue_url##*/}" >> "$GITHUB_OUTPUT"
-            echo "origin=new" >> "$GITHUB_OUTPUT"
-          fi
+        run: >-
+          uvx --from "git+https://github.com/canonical/charm-tech-code@f1c8349c057a2e1810eef34a646a028a1617c97a#subdirectory=ai-failure-notifier"
+          ai-failure-notifier notify
 
   enrich:
     needs: [notify]
+    runs-on: ubuntu-latest
+    environment: ai-failure-triage  # Required to access secrets.OPENROUTER_API_KEY
     permissions:
       issues: write
       actions: read
-    secrets:
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-    # `notify` has to have succeeded to get here, so these are always set.
-    with:
-      issue: ${{ needs.notify.outputs.issue }}
-      origin: ${{ needs.notify.outputs.origin }}
-    uses: $/.github/workflows/ai-failure-enrich.yaml
+    steps:
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        with:
+          enable-cache: false
+      - name: Extract signature, dedupe, ask the LLM, apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          WORKFLOW_NAME: ${{ github.workflow }}  # The workflow that failed.
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # `notify` has to have succeeded to get here, so these are always set.
+          NOTIFY_ISSUE: ${{ needs.notify.outputs.issue }}
+          NOTIFY_ORIGIN: ${{ needs.notify.outputs.origin }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
+        run: >-
+          uvx --from "git+https://github.com/canonical/charm-tech-code@f1c8349c057a2e1810eef34a646a028a1617c97a#subdirectory=ai-failure-notifier"
+          ai-failure-notifier enrich
