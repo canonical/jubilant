@@ -1,0 +1,7 @@
+# This hook runs again on every refresh, so only bootstrap if a controller is
+# missing. Bootstrapping both takes around 15 minutes.
+set -e
+if ! juju show-controller concierge-lxd >/dev/null 2>&1 ||
+        ! juju show-controller concierge-k8s >/dev/null 2>&1; then
+    sudo concierge prepare --verbose --config /project/.workshop/juju/concierge.yaml
+fi

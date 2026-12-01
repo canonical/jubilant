@@ -1,0 +1,3 @@
+# Concierge installs and bootstraps everything else in setup-project, once
+# systemd and snapd are running.
+snap install concierge --classic
