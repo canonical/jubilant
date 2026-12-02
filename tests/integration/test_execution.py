@@ -150,6 +150,12 @@ def test_scp(juju: jubilant.Juju, ssh_key: str | None, tmp_path: pathlib.Path):
     passwd = passwd_path.read_text()
     assert 'redis:' in passwd
 
+    # Remote file into an existing local directory, which scp copies into
+    existing_dir = tmp_path / 'existing'
+    existing_dir.mkdir()
+    juju.scp('snappass-test/0:/etc/passwd', existing_dir, container='redis', ssh_key=ssh_key)
+    assert 'redis:' in (existing_dir / 'passwd').read_text()
+
     # Test a round trip
     with tempfile.NamedTemporaryFile('w+') as fsrc, tempfile.NamedTemporaryFile('w+') as fdst:
         fsrc.write('roundtrip')
