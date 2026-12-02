@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import pathlib
+import time
+import urllib.error
 import urllib.request
 
 import pytest
@@ -21,9 +23,19 @@ def test_deploy(juju: jubilant.Juju):
     status = juju.status()
     address = status.apps['snappass-test'].units['snappass-test/0'].address
 
-    with urllib.request.urlopen(f'http://{address}:5000/', timeout=10) as resp:
-        assert 200 <= resp.status < 300
-        body = resp.read().decode()
+    # The charm sets active status a few seconds before snappass is listening,
+    # so retry until it accepts connections.
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            with urllib.request.urlopen(f'http://{address}:5000/', timeout=10) as resp:
+                assert 200 <= resp.status < 300
+                body = resp.read().decode()
+            break
+        except urllib.error.URLError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(1)
 
     assert '<title>' in body
     assert 'snappass' in body.lower()
