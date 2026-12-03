@@ -1,0 +1,30 @@
+# CI's k8s and machine presets combined, so that one workshop can run both
+# test suites: an LXD controller (concierge-lxd) and a Kubernetes controller
+# (concierge-k8s). The tests only need Charmcraft from the presets' snaps.
+juju:
+  channel: 4.0/stable
+  extra-bootstrap-args: --config bootstrap-timeout=1800
+  model-defaults:
+    test-mode: "true"
+    automatically-retry-hooks: "false"
+
+providers:
+  lxd:
+    enable: true
+    bootstrap: true
+  k8s:
+    enable: true
+    bootstrap: true
+    bootstrap-constraints:
+      root-disk: "2G"
+    features:
+      load-balancer:
+        l2-mode: "true"
+        cidrs: "10.43.45.0/28"
+      local-storage: {}
+      network: {}
+
+host:
+  snaps:
+    charmcraft:
+      channel: 3.x/stable

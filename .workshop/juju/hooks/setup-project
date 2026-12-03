@@ -1,0 +1,16 @@
+# This hook runs again on every refresh, so only bootstrap if a controller is
+# missing. Bootstrapping both takes around 20 minutes.
+set -e
+if ! juju show-controller concierge-lxd >/dev/null 2>&1 ||
+        ! juju show-controller concierge-k8s >/dev/null 2>&1; then
+    # Concierge bootstraps both controllers at once, and each bootstrap creates
+    # Juju's SSH key if it's missing. When both write it, the private and public
+    # keys can end up from different pairs, and the LXD bootstrap can't connect
+    # to its machine. Create the key first so that neither bootstrap writes it.
+    key=/home/workshop/.local/share/juju/ssh/juju_id_ed25519
+    if [ ! -f "$key" ]; then
+        sudo -u workshop -H mkdir -p "$(dirname "$key")"
+        sudo -u workshop -H ssh-keygen -q -t ed25519 -N '' -C juju-client-key -f "$key"
+    fi
+    sudo concierge prepare --verbose --config /project/.workshop/juju/concierge.yaml
+fi

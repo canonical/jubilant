@@ -1,0 +1,25 @@
+name: integration
+base: ubuntu@24.04
+# A virtual machine rather than a container, so that LXD, Kubernetes, and the
+# Juju controllers can run inside it. The default size (2 CPUs, 4GiB of memory,
+# and a 10GiB disk) is too small for both controllers, the machines the tests
+# deploy, and the packed test charms.
+runtime: lxd-vm
+cpus: 4
+memory: 12GiB
+disk: 30GiB
+sdks:
+  - name: uv
+    channel: latest/stable
+  # The project- prefix tells Workshop to load these SDKs from .workshop/tools/
+  # and .workshop/juju/ rather than the store. The tools SDK is shared with the
+  # dev workshop. The juju SDK bootstraps the controllers.
+  - name: project-tools
+  - name: project-juju
+
+# The integration tests, as CI runs them. The tests use the current controller,
+# so each action switches to the one its tests need.
+actions:
+  pack: make pack
+  integration-k8s: juju switch concierge-k8s && make integration-k8s ARGS="$*"
+  integration-machine: juju switch concierge-lxd && make integration-machine ARGS="$*"
