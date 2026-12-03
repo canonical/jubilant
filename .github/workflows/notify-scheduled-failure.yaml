@@ -1,0 +1,79 @@
+name: Notify on scheduled failure
+
+# Reusable workflow: opens (or comments on) an issue when a scheduled
+# workflow fails. Callers gate the invocation with
+# `if: failure() && github.event_name == 'schedule'` and pass
+# `permissions: issues: write` plus `actions: read`, and grant access to
+# `secrets.OPENROUTER_API_KEY`.
+#
+# github.workflow and github.run_id refer to the scheduled workflow that failed.
+#
+# 1. `notify` opens or comments on an issue. No LLM and no secrets: once it
+#    has run, a notification exists.
+# 2. `enrich` rewrites that issue into something worth reading. If its key or
+#    environment is missing, we still have 1.
+
+on:
+  workflow_call:
+    secrets:
+      # For the enrich job -- can only be read in the ai-failure-triage environment.
+      OPENROUTER_API_KEY:
+        required: false
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    # Handed to `enrich` below, so that it's told which issue to rewrite
+    # rather than searching for the marker this job has just stamped.
+    # GitHub's issue search index doesn't necessarily show you what you have
+    # only just written, so that search can miss a marker from seconds ago
+    # and open a second issue for a run that already has one.
+    outputs:
+      issue: ${{ steps.notify.outputs.issue }}
+      origin: ${{ steps.notify.outputs.origin }}
+    steps:
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        with:
+          enable-cache: false
+      - name: Create or comment on issue, deduping by workflow name
+        id: notify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          WORKFLOW_NAME: ${{ github.workflow }}  # The workflow that failed.
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          uvx --from "git+https://github.com/canonical/charm-tech-code@f1c8349c057a2e1810eef34a646a028a1617c97a#subdirectory=ai-failure-notifier"
+          ai-failure-notifier notify
+
+  enrich:
+    needs: [notify]
+    runs-on: ubuntu-latest
+    environment: ai-failure-triage  # Required to access secrets.OPENROUTER_API_KEY
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2
+        with:
+          enable-cache: false
+      - name: Extract signature, dedupe, ask the LLM, apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          WORKFLOW_NAME: ${{ github.workflow }}  # The workflow that failed.
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # `notify` has to have succeeded to get here, so these are always set.
+          NOTIFY_ISSUE: ${{ needs.notify.outputs.issue }}
+          NOTIFY_ORIGIN: ${{ needs.notify.outputs.origin }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
+        run: >-
+          uvx --from "git+https://github.com/canonical/charm-tech-code@f1c8349c057a2e1810eef34a646a028a1617c97a#subdirectory=ai-failure-notifier"
+          ai-failure-notifier enrich
