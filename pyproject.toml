@@ -103,6 +103,8 @@ select = [
     "D",
     # flake8-annotations
     "ANN",
+    # flake8-blind-except
+    "BLE001",
     # pygrep-hooks: blanket noqa
     "PGH004",
     # flake8-pytest-style: assert on exception in except block
