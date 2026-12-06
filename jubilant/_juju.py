@@ -248,8 +248,9 @@ class Juju:
             args.extend(['--region', region])
 
         if isinstance(credential, (str, pathlib.Path)):
-            args.extend(['--file', str(credential)])
-            self.cli(*args, include_model=False)
+            with self._path_for_juju(credential) as credential_path:
+                args.extend(['--file', credential_path])
+                self.cli(*args, include_model=False)
         else:
             with tempfile.NamedTemporaryFile('w+', dir=self._temp_dir) as temp_file:
                 _yaml.safe_dump(credential, temp_file)
