@@ -1,6 +1,7 @@
 # CI's k8s and machine presets combined, so that one workshop can run both
 # test suites: an LXD controller (concierge-lxd) and a Kubernetes controller
-# (concierge-k8s). The tests only need Charmcraft from the presets' snaps.
+# (concierge-k8s). The tests only need Charmcraft from the presets' snaps, and
+# none of their apt packages, since the uv SDK provides Python.
 juju:
   channel: 4.0/stable
   extra-bootstrap-args: --config bootstrap-timeout=1800
