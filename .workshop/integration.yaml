@@ -1,5 +1,6 @@
 name: integration
-base: ubuntu@24.04
+# The same Ubuntu release as CI's ubuntu-latest runners, and the dev workshop.
+base: ubuntu@26.04
 # A virtual machine rather than a container, so that LXD, Kubernetes, and the
 # Juju controllers can run inside it. The default size (2 CPUs, 4GiB of memory,
 # and a 10GiB disk) is too small for both controllers, the machines the tests
