@@ -136,7 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = arg_parser.parse_args(argv)
 
     if args.command == 'version':
-        print(jubilant.__version__)
+        print(jubilant.__version__)  # noqa: T201
         return 0
 
     if args.quiet:

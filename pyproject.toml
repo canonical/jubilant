@@ -169,10 +169,7 @@ builtins-ignorelist = ["id", "min", "map", "range", "type", "input", "format"]
     # `print` found
     "T201",
 ]
-# The CLI entry point and the repository's scripts print as their output.
-"jubilant/_main.py" = [
-    "T201",
-]
+# The PR title script prints as its output.
 ".github/*" = [
     "T201",
 ]
