@@ -181,8 +181,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except KeyboardInterrupt:
         logger.error('Keyboard interrupt received while waiting')
         return 130  # The same exit code Python uses by default.
-    # The CLI's top-level handler: report any other error and exit non-zero
-    # rather than showing a traceback.
+    # Report any other error from the wait, including one raised by the user's
+    # ready or error expression, and exit non-zero rather than showing a traceback.
     except Exception as error:  # noqa: BLE001
         logger.error('Exception while waiting: %r', error)
         return 1
