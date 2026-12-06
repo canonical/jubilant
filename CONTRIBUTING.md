@@ -33,7 +33,7 @@ The `all`, `format`, `lint`, and `unit` actions run the `make` targets with the 
 
 The `pi` action runs Pi in the workshop, with access to the project directory but not the rest of your host. Pi's settings and credentials are kept in a mount, so they survive `workshop refresh`.
 
-The `dev` workshop has no integration test actions, because the integration tests need Juju controllers, which a container can't run. The `integration` workshop is a virtual machine with an LXD controller and a Kubernetes controller, set up the same way as in CI.
+The `dev` workshop has no integration test actions, because the integration tests need Juju controllers, which a container can't run. The `integration` workshop is a virtual machine with an LXD controller and a Kubernetes controller on Juju 4.0, set up the same way as in CI. CI also tests Juju 3.6; to try it here, change the channel in `.workshop/juju/concierge.yaml` and refresh the workshop, which bootstraps the controllers again.
 
 Before the first launch, check that Workshop's LXD storage pool has room: `lxc storage info workshop` shows its total and used space. The pool starts at about 29GiB, and this workshop can use up to 30GiB, so you may need to grow it with `lxc storage set workshop size=64GiB`. A pool can't be shrunk again.
 
