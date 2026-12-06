@@ -7,6 +7,7 @@ from tests.unit.fake_secrets import (
     SINGLE_SECRET_REVEALED_JUJU35,
     SINGLE_SECRET_REVISIONS,
     SINGLE_SECRET_WITH_ACCESS,
+    SINGLE_SECRET_WITH_ACCESS_REVEALED,
 )
 
 from . import mocks
@@ -116,3 +117,21 @@ def test_get_secret_with_access(run: mocks.Run):
     assert response.access[0].role
     assert response.access[0].scope
     assert response.access[0].target
+
+
+def test_get_secret_with_access_revealed(run: mocks.Run):
+    run.handle(
+        ['juju', 'show-secret', 'admin-account', '--format', 'json', '--reveal'],
+        stdout=json.dumps(SINGLE_SECRET_WITH_ACCESS_REVEALED),
+    )
+    juju = jubilant.Juju()
+
+    response = juju.show_secret('admin-account', reveal=True)
+    assert response.content == {'password': 'hunter2', 'username': 'josh'}
+    assert response.access == [
+        jubilant.secrettypes.Access(
+            target='application-example-charm',
+            scope='model-7fc4913e-e356-4783-8e80-f2ac9f19759e',
+            role='view',
+        )
+    ]
