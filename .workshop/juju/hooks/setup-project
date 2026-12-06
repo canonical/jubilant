@@ -4,6 +4,8 @@ set -e
 # Juju's SSH key if it's missing. When both write it, the private and public
 # keys can end up from different pairs, and the LXD bootstrap can't connect
 # to its machine. Create the key first so that neither bootstrap writes it.
+# Remove this once canonical/concierge#304 is fixed in a release. The key
+# name is Juju 4's.
 key=/home/workshop/.local/share/juju/ssh/juju_id_ed25519
 if [ ! -f "$key" ]; then
     sudo -u workshop -H mkdir -p "$(dirname "$key")"
