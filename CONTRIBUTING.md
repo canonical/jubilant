@@ -33,7 +33,9 @@ The `all`, `format`, `lint`, and `unit` actions run the `make` targets with the 
 
 The `pi` action runs Pi in the workshop, with access to the project directory but not the rest of your host. Pi's settings and credentials are kept in a mount, so they survive `workshop refresh`.
 
-The `dev` workshop has no integration test actions, because the integration tests need Juju controllers, which a container can't run. The `integration` workshop is a virtual machine with an LXD controller and a Kubernetes controller, set up the same way as in CI:
+The `dev` workshop has no integration test actions, because the integration tests need Juju controllers, which a container can't run. The `integration` workshop is a virtual machine with an LXD controller and a Kubernetes controller, set up the same way as in CI.
+
+Before the first launch, check that Workshop's LXD storage pool has room: `lxc storage info workshop` shows its total and used space. The pool starts at about 29GiB, and this workshop can use up to 30GiB, so you may need to grow it with `lxc storage set workshop size=64GiB`. A pool can't be shrunk again.
 
 ```
 $ workshop launch integration
@@ -44,7 +46,7 @@ $ workshop run integration integration-machine
 
 Extra arguments to `integration-k8s` and `integration-machine` are passed to `pytest`, as for `unit`. Each action switches to the controller its tests need.
 
-The `integration` workshop is much heavier than `dev`. Its first launch takes around 20 minutes, mostly to bootstrap the controllers, and it uses 4 CPUs, 12GiB of memory, and a 30GiB disk. Workshop keeps workshops in an LXD storage pool that it sizes when it's first created, so if the launch fails with "no space left on device", grow the pool with `lxc storage set workshop size=64GiB`. A `workshop refresh` rebuilds the machine and bootstraps the controllers again. Before you refresh or remove the workshop, stop Kubernetes with `workshop exec integration -- sudo snap stop k8s`, otherwise Workshop can time out waiting for the machine to shut down.
+The `integration` workshop is much heavier than `dev`. Its first launch takes around 20 minutes, mostly to bootstrap the controllers, and it uses 4 CPUs, 12GiB of memory, and a 30GiB disk. A `workshop refresh` rebuilds the machine and bootstraps the controllers again. Before you refresh or remove the workshop, stop Kubernetes with `workshop exec integration -- sudo snap stop k8s`, otherwise Workshop can time out waiting for the machine to shut down.
 
 
 ## Pull requests
