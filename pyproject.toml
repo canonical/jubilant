@@ -166,7 +166,7 @@ builtins-ignorelist = ["id", "min", "map", "range", "type", "input", "format"]
     # Missing return type annotation for public/private function
     "ANN201",
     "ANN202",
-    # print
+    # `print` found
     "T201",
 ]
 # The CLI entry point and the repository's scripts print as their output.
