@@ -23,6 +23,7 @@ def test_with_path_pathlib(run: mocks.Run):
 
 def test_with_path_snap(run: mocks.Run, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path):
     monkeypatch.setattr('shutil.which', lambda _: '/snap/bin/juju')  # type: ignore
+    monkeypatch.setenv('HOME', str(tmp_path))
     snap_dir = tmp_path / 'snap'
     snap_dir.mkdir()
     monkeypatch.setattr('tempfile.TemporaryDirectory', mocks.TemporaryDirectory(str(snap_dir)))
