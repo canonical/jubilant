@@ -18,8 +18,9 @@ sdks:
   - name: project-juju
 
 # The integration tests, as CI runs them. The tests use the current controller,
-# so each action switches to the one its tests need.
+# so each action sets JUJU_CONTROLLER to the one its tests need, rather than
+# switching, which would move any other run in the workshop to that controller.
 actions:
   pack: make pack
-  integration-k8s: juju switch concierge-k8s && make integration-k8s ARGS="$*"
-  integration-machine: juju switch concierge-lxd && make integration-machine ARGS="$*"
+  integration-k8s: JUJU_CONTROLLER=concierge-k8s make integration-k8s ARGS="$*"
+  integration-machine: JUJU_CONTROLLER=concierge-lxd make integration-machine ARGS="$*"

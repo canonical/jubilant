@@ -44,7 +44,7 @@ $ workshop run integration integration-k8s
 $ workshop run integration integration-machine
 ```
 
-Extra arguments to `integration-k8s` and `integration-machine` are passed to `pytest`, as for `unit`. Each action switches to the controller its tests need.
+Extra arguments to `integration-k8s` and `integration-machine` are passed to `pytest`, as for `unit`. Each action points its tests at the controller they need, without changing the current controller.
 
 The `integration` workshop is much heavier than `dev`. Its first launch takes around 20 minutes, mostly to bootstrap the controllers, and it uses 4 CPUs, 12GiB of memory, and a 30GiB disk. A `workshop refresh` rebuilds the machine and bootstraps the controllers again. Before you refresh or remove the workshop, stop Kubernetes with `workshop exec integration -- sudo snap stop k8s`, otherwise Workshop can time out waiting for the machine to shut down.
 
