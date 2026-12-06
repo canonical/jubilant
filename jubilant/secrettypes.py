@@ -81,7 +81,10 @@ class RevealedSecret(Secret):
 
     @classmethod
     def _from_dict(cls, d: dict[str, Any]) -> RevealedSecret:
-        kwargs = dataclasses.asdict(super()._from_dict(d))
+        secret = super()._from_dict(d)
+        # Not dataclasses.asdict(), which would also turn the nested Access and
+        # Revision objects into dicts.
+        kwargs = {f.name: getattr(secret, f.name) for f in dataclasses.fields(secret)}
         return RevealedSecret(
             # Secret content checksums were introduced in Juju 3.6.0
             content=d['content']['Data'],
