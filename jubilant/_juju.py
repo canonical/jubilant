@@ -229,6 +229,12 @@ class Juju:
             cloud: Name of the cloud to add credentials for.
             credential: Path to a YAML file containing credential to add, or a mapping
                 representing the parsed credential YAML (``{'credentials': ...}``).
+                If Juju is installed as a snap, the file is copied to a directory that
+                Juju can read, so a missing file (or a directory, or a literal ``~/...``
+                path) raises :class:`FileNotFoundError` or :class:`IsADirectoryError`
+                rather than :class:`CLIError`. Files that the credential refers to, such
+                as certificates, aren't copied, so they must be readable by snap Juju
+                (not in ``/tmp``, for example).
             client: Set to true to save credentials on the client, meaning controllers
                 created later will have access to them. You must specify ``client=True``
                 or provide *controller* (or both).
@@ -248,8 +254,9 @@ class Juju:
             args.extend(['--region', region])
 
         if isinstance(credential, (str, pathlib.Path)):
-            args.extend(['--file', str(credential)])
-            self.cli(*args, include_model=False)
+            with self._path_for_juju(credential) as credential_path:
+                args.extend(['--file', credential_path])
+                self.cli(*args, include_model=False)
         else:
             with tempfile.NamedTemporaryFile('w+', dir=self._temp_dir) as temp_file:
                 _yaml.safe_dump(credential, temp_file)
