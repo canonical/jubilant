@@ -260,6 +260,40 @@ def test_error(run: mocks.Run, time: mocks.Time):
     )
 
 
+def test_error_custom_logging(run: mocks.Run, time: mocks.Time, caplog: pytest.LogCaptureFixture):
+    logger = logging.getLogger('jubilant.wait')
+
+    def my_custom_error(status: jubilant.Status) -> bool:
+        database_blocked = status.apps['database'].is_blocked
+        webapp_blocked = status.apps['webapp'].is_blocked
+
+        if database_blocked or webapp_blocked:
+            logger.error(
+                'Wait error: database blocked=%s, webapp blocked=%s',
+                database_blocked,
+                webapp_blocked,
+            )
+            return True
+
+        return False
+
+    status_json = json.loads(DATABASE_WEBAPP_JSON)
+    status_json['applications']['webapp']['application-status']['current'] = 'blocked'
+    run.handle(['juju', 'status', '--format', 'json'], stdout=json.dumps(status_json))
+    juju = jubilant.Juju()
+    caplog.set_level(logging.INFO, logger='jubilant.wait')
+
+    with pytest.raises(jubilant.WaitError) as excinfo:
+        juju.wait(jubilant.all_active, error=my_custom_error)
+
+    assert len(run.calls) == 1
+    assert str(excinfo.value).startswith('error function test_error_custom_logging')
+    record = caplog.records[-1]
+    assert record.name == 'jubilant.wait'
+    assert record.levelname == 'ERROR'
+    assert record.getMessage() == 'Wait error: database blocked=False, webapp blocked=True'
+
+
 def test_timeout_default(run: mocks.Run, time: mocks.Time):
     run.handle(['juju', 'status', '--format', 'json'], stdout=MINIMAL_JSON)
     juju = jubilant.Juju()
