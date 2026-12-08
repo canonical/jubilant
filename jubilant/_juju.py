@@ -782,7 +782,8 @@ class Juju:
             if trust:
                 args.append('--trust')
 
-            self.cli(*args)
+            _, stderr = self._cli(*args)
+            logger.info('deploy output:\n%s', stderr)
 
     def destroy_model(
         self,
