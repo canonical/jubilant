@@ -1799,9 +1799,8 @@ class Juju:
             if error is not None and error(status):
                 name = getattr(error, '__qualname__', repr(error))
                 elapsed = time.monotonic() - start
-                raise WaitError(
-                    f'error function {name} returned true after {elapsed:.1f}s\n{status}'
-                )
+                message = f'error function {name} returned true after {elapsed:.1f}s'
+                raise WaitError(_wait_failure_message(message, status))
 
             if ready(status):
                 success_count += 1
@@ -1816,7 +1815,7 @@ class Juju:
 
         if status is None:
             raise TimeoutError(f'wait timed out after {timeout}s')
-        raise TimeoutError(f'wait timed out after {timeout}s\n{status}')
+        raise TimeoutError(_wait_failure_message(f'wait timed out after {timeout}s', status))
 
     @functools.cached_property
     def _juju_is_snap(self) -> bool:
@@ -1935,6 +1934,24 @@ def _log_short_status_if_needed(name: str, old: StatusInfo | None, new: StatusIn
         return
     template = '[%s] status changed: %s (%s) -> %s (%s)'
     logger_wait.log(level, template, name, old.current, old.message, new.current, new.message)
+
+
+def _wait_failure_message(message: str, status: Status) -> str:
+    lines: list[tuple[str, str, str]] = []
+    for app_name, app in sorted(status.apps.items()):
+        app_status = app.app_status
+        items = [(app_name, app_status.current, app_status.message)]
+
+        for unit_name, unit in sorted(app.units.items()):
+            workload_status = unit.workload_status
+            items.append((unit_name, workload_status.current, workload_status.message))
+
+        lines.extend(items)
+
+    for name, current, status_message in lines:
+        message += f'\n[{name}] status: {current} ({status_message})'
+
+    return f'{message}\n::group::Status\n{status!r}\n::endgroup::'
 
 
 def _status_diff(old: Status | None, new: Status) -> str:
