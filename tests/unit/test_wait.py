@@ -260,40 +260,6 @@ def test_error(run: mocks.Run, time: mocks.Time):
     )
 
 
-def test_error_custom_logging(run: mocks.Run, time: mocks.Time, caplog: pytest.LogCaptureFixture):
-    logger = logging.getLogger('jubilant.wait')
-
-    def my_custom_error(status: jubilant.Status) -> bool:
-        database_blocked = status.apps['database'].is_blocked
-        webapp_blocked = status.apps['webapp'].is_blocked
-
-        if database_blocked or webapp_blocked:
-            logger.error(
-                'Wait error: database blocked=%s, webapp blocked=%s',
-                database_blocked,
-                webapp_blocked,
-            )
-            return True
-
-        return False
-
-    status_json = json.loads(DATABASE_WEBAPP_JSON)
-    status_json['applications']['webapp']['application-status']['current'] = 'blocked'
-    run.handle(['juju', 'status', '--format', 'json'], stdout=json.dumps(status_json))
-    juju = jubilant.Juju()
-    caplog.set_level(logging.INFO, logger='jubilant.wait')
-
-    with pytest.raises(jubilant.WaitError) as excinfo:
-        juju.wait(jubilant.all_active, error=my_custom_error)
-
-    assert len(run.calls) == 1
-    assert str(excinfo.value).startswith('error function test_error_custom_logging')
-    record = caplog.records[-1]
-    assert record.name == 'jubilant.wait'
-    assert record.levelname == 'ERROR'
-    assert record.getMessage() == 'Wait error: database blocked=False, webapp blocked=True'
-
-
 def test_timeout_default(run: mocks.Run, time: mocks.Time):
     run.handle(['juju', 'status', '--format', 'json'], stdout=MINIMAL_JSON)
     juju = jubilant.Juju()
@@ -325,13 +291,51 @@ def test_timeout_status_summary(run: mocks.Run, time: mocks.Time):
     with pytest.raises(TimeoutError) as excinfo:
         juju.wait(lambda _: False, timeout=1)
 
+    # The group markers must stay on their own lines.
     assert str(excinfo.value).startswith(
         'wait timed out after 1s\n'
         '[database] status: active (relation-created: added new secret)\n'
         '[database/0] status: active (relation-created: added new secret)\n'
         "[webapp] status: active (relation-changed: would update web app's db secret)\n"
         "[webapp/0] status: active (relation-changed: would update web app's db secret)\n"
+        '::group::Full Status\n'
     )
+    assert str(excinfo.value).endswith('\n::endgroup::')
+
+
+def test_wait_error_status_summary(run: mocks.Run, time: mocks.Time):
+    run.handle(['juju', 'status', '--format', 'json'], stdout=DATABASE_WEBAPP_JSON)
+    juju = jubilant.Juju()
+
+    with pytest.raises(jubilant.WaitError) as excinfo:
+        juju.wait(lambda _: False, error=lambda _: True)
+
+    # The group markers must stay on their own lines.
+    assert str(excinfo.value).startswith(
+        'error function test_wait_error_status_summary.<locals>.<lambda> returned true after 0.0s\n'
+        '[database] status: active (relation-created: added new secret)\n'
+        '[database/0] status: active (relation-created: added new secret)\n'
+        "[webapp] status: active (relation-changed: would update web app's db secret)\n"
+        "[webapp/0] status: active (relation-changed: would update web app's db secret)\n"
+        '::group::Full Status\n'
+    )
+    assert str(excinfo.value).endswith('\n::endgroup::')
+
+
+def test_wait_error_status_no_app(run: mocks.Run, time: mocks.Time):
+    # MINIMAL_JSON doesn't have app or unit statuses
+    run.handle(['juju', 'status', '--format', 'json'], stdout=MINIMAL_JSON)
+    juju = jubilant.Juju()
+
+    with pytest.raises(jubilant.WaitError) as excinfo:
+        juju.wait(lambda _: False, error=lambda _: True)
+
+    # The group markers must stay on their own lines.
+    assert str(excinfo.value).startswith(
+        'error function test_wait_error_status_no_app.<locals>.<lambda> returned true after 0.0s\n'
+        '::group::Full Status\n'
+    )
+    assert str(excinfo.value).endswith('\n::endgroup::')
 
 
 def test_timeout_zero(time: mocks.Time):

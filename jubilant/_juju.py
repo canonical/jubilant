@@ -1938,21 +1938,21 @@ def _log_short_status_if_needed(name: str, old: StatusInfo | None, new: StatusIn
 
 
 def _wait_failure_message(message: str, status: Status) -> str:
-    lines: list[tuple[str, str, str]] = []
+    """Return a failure message with a short summary and the string representation of `status`."""
+    items: list[tuple[str, str, str]] = []
     for app_name, app in sorted(status.apps.items()):
-        app_status = app.app_status
-        items = [(app_name, app_status.current, app_status.message)]
+        items.append((app_name, app.app_status.current, app.app_status.message))
 
         for unit_name, unit in sorted(app.units.items()):
-            workload_status = unit.workload_status
-            items.append((unit_name, workload_status.current, workload_status.message))
+            items.append((unit_name, unit.workload_status.current, unit.workload_status.message))
 
-        lines.extend(items)
+    if items:
+        message += '\n' + '\n'.join(
+            f'[{name}] status: {current} ({status_message})'
+            for name, current, status_message in items
+        )
 
-    for name, current, status_message in lines:
-        message += f'\n[{name}] status: {current} ({status_message})'
-
-    return f'{message}\n::group::Status\n{status!r}\n::endgroup::'
+    return f'{message}\n::group::Full Status\n{status}\n::endgroup::'
 
 
 def _status_diff(old: Status | None, new: Status) -> str:

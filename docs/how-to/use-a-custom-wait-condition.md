@@ -50,7 +50,7 @@ juju.deploy('yourapp')
 juju.wait(ready, error=jubilant.any_error)
 ```
 
-If an error condition is made up of multiple checks, log the result of each check before returning. This makes it clear which check caused error. To log alongside the status updates from `Juju.wait`, use the `jubilant.wait` logger:
+If an error condition is made up of multiple checks, you might want to log the result of each check before returning. This makes it clear which check caused the error. To log alongside the status updates from `Juju.wait`, use the `jubilant.wait` logger:
 
 ```python
 logger = logging.getLogger('jubilant.wait')
