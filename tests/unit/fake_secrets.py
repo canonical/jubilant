@@ -1,3 +1,5 @@
+from typing import Any
+
 MULTIPLE_SECRETS = {
     'd0vdtqnmp25c762e7jug': {
         'revision': 2,
@@ -148,5 +150,41 @@ SINGLE_SECRET_WITH_ACCESS_REVISIONS = {
                 'expires': '2025-06-27T09:43:38Z',
             }
         ],
+    }
+}
+
+# Juju reports an error getting the value at the top level and omits the content.
+SINGLE_SECRET_REVEAL_ERROR = {
+    'd1ehcifmp25c76e01vhg': {
+        'revision': 1,
+        'owner': 'example-charm',
+        'label': 'example-charm-secret',
+        'created': '2025-06-26T09:43:38Z',
+        'updated': '2025-06-26T09:43:38Z',
+        'error': 'secret backend "vault" not found',
+    }
+}
+
+# Juju reports an error decoding the value in the content, which it serialises as {}.
+SINGLE_SECRET_REVEAL_DECODE_ERROR: dict[str, Any] = {
+    'd1ehcifmp25c76e01vhg': {
+        'revision': 1,
+        'checksum': '6e7780224ca82a052f4fe9bc57f8e25d2bd012fa0ca40891a083c8f1b2748a29',
+        'owner': 'example-charm',
+        'label': 'example-charm-secret',
+        'created': '2025-06-26T09:43:38Z',
+        'updated': '2025-06-26T09:43:38Z',
+        'content': {'error': {}},
+    }
+}
+
+# Juju omits the content when the value is empty.
+SINGLE_SECRET_REVEAL_NO_CONTENT = {
+    'd1ehcifmp25c76e01vhg': {
+        'revision': 1,
+        'owner': 'example-charm',
+        'label': 'example-charm-secret',
+        'created': '2025-06-26T09:43:38Z',
+        'updated': '2025-06-26T09:43:38Z',
     }
 }
