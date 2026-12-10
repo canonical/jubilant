@@ -50,6 +50,28 @@ juju.deploy('yourapp')
 juju.wait(ready, error=jubilant.any_error)
 ```
 
+If an error condition is made up of multiple checks, you might want to log the result of each check before returning. This makes it clear which check caused the error. To log alongside the status updates from `Juju.wait`, use the `jubilant.wait` logger:
+
+```python
+logger = logging.getLogger('jubilant.wait')
+
+def my_custom_error(status: jubilant.Status) -> bool:
+    app1_blocked = status.apps['app1'].is_blocked
+    app2_blocked = status.apps['app2'].is_blocked
+
+    if app1_blocked or app2_blocked:
+        logger.error(
+            'Wait error: app1 blocked=%s, app2 blocked=%s',
+            app1_blocked,
+            app2_blocked,
+        )
+        return True
+
+    return False
+
+juju.wait(jubilant.all_active, error=my_custom_error)
+```
+
 You can even ignore the `Status` object and wait for a completely unrelated condition, such as an endpoint on the workload being ready:
 
 ```python

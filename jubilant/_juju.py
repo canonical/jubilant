@@ -1800,9 +1800,8 @@ class Juju:
             if error is not None and error(status):
                 name = getattr(error, '__qualname__', repr(error))
                 elapsed = time.monotonic() - start
-                raise WaitError(
-                    f'error function {name} returned true after {elapsed:.1f}s\n{status}'
-                )
+                message = f'error function {name} returned true after {elapsed:.1f}s'
+                raise WaitError(_wait_failure_message(message, status))
 
             if ready(status):
                 success_count += 1
@@ -1817,7 +1816,7 @@ class Juju:
 
         if status is None:
             raise TimeoutError(f'wait timed out after {timeout}s')
-        raise TimeoutError(f'wait timed out after {timeout}s\n{status}')
+        raise TimeoutError(_wait_failure_message(f'wait timed out after {timeout}s', status))
 
     @functools.cached_property
     def _juju_is_snap(self) -> bool:
@@ -1936,6 +1935,24 @@ def _log_short_status_if_needed(name: str, old: StatusInfo | None, new: StatusIn
         return
     template = '[%s] status changed: %s (%s) -> %s (%s)'
     logger_wait.log(level, template, name, old.current, old.message, new.current, new.message)
+
+
+def _wait_failure_message(message: str, status: Status) -> str:
+    """Return a failure message with a short summary and the string representation of `status`."""
+    items: list[tuple[str, str, str]] = []
+    for app_name, app in sorted(status.apps.items()):
+        items.append((app_name, app.app_status.current, app.app_status.message))
+
+        for unit_name, unit in sorted(app.units.items()):
+            items.append((unit_name, unit.workload_status.current, unit.workload_status.message))
+
+    if items:
+        message += '\n' + '\n'.join(
+            f'[{name}] status: {current} ({status_message})'
+            for name, current, status_message in items
+        )
+
+    return f'{message}\n::group::Full Status\n{status}\n::endgroup::'
 
 
 def _status_diff(old: Status | None, new: Status) -> str:

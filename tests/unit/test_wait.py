@@ -284,6 +284,60 @@ def test_timeout_override(run: mocks.Run, time: mocks.Time):
     assert 'mdl' in str(excinfo.value)
 
 
+def test_timeout_status_summary(run: mocks.Run, time: mocks.Time):
+    run.handle(['juju', 'status', '--format', 'json'], stdout=DATABASE_WEBAPP_JSON)
+    juju = jubilant.Juju()
+
+    with pytest.raises(TimeoutError) as excinfo:
+        juju.wait(lambda _: False, timeout=1)
+
+    # The group markers must stay on their own lines.
+    assert str(excinfo.value).startswith(
+        'wait timed out after 1s\n'
+        '[database] status: active (relation-created: added new secret)\n'
+        '[database/0] status: active (relation-created: added new secret)\n'
+        "[webapp] status: active (relation-changed: would update web app's db secret)\n"
+        "[webapp/0] status: active (relation-changed: would update web app's db secret)\n"
+        '::group::Full Status\n'
+    )
+    assert str(excinfo.value).endswith('\n::endgroup::')
+
+
+def test_wait_error_status_summary(run: mocks.Run, time: mocks.Time):
+    run.handle(['juju', 'status', '--format', 'json'], stdout=DATABASE_WEBAPP_JSON)
+    juju = jubilant.Juju()
+
+    with pytest.raises(jubilant.WaitError) as excinfo:
+        juju.wait(lambda _: False, error=lambda _: True)
+
+    # The group markers must stay on their own lines.
+    assert str(excinfo.value).startswith(
+        'error function test_wait_error_status_summary.<locals>.<lambda> returned true after 0.0s\n'
+        '[database] status: active (relation-created: added new secret)\n'
+        '[database/0] status: active (relation-created: added new secret)\n'
+        "[webapp] status: active (relation-changed: would update web app's db secret)\n"
+        "[webapp/0] status: active (relation-changed: would update web app's db secret)\n"
+        '::group::Full Status\n'
+    )
+    assert str(excinfo.value).endswith('\n::endgroup::')
+
+
+def test_wait_error_status_no_app(run: mocks.Run, time: mocks.Time):
+    # MINIMAL_JSON doesn't have app or unit statuses
+    run.handle(['juju', 'status', '--format', 'json'], stdout=MINIMAL_JSON)
+    juju = jubilant.Juju()
+
+    with pytest.raises(jubilant.WaitError) as excinfo:
+        juju.wait(lambda _: False, error=lambda _: True)
+
+    # The group markers must stay on their own lines.
+    assert str(excinfo.value).startswith(
+        'error function test_wait_error_status_no_app.<locals>.<lambda> returned true after 0.0s\n'
+        '::group::Full Status\n'
+    )
+    assert str(excinfo.value).endswith('\n::endgroup::')
+
+
 def test_timeout_zero(time: mocks.Time):
     juju = jubilant.Juju()
 
