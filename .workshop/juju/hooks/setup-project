@@ -1,0 +1,19 @@
+# Bootstrapping both controllers takes around 20 minutes.
+set -e
+# Concierge bootstraps both controllers at once, and each bootstrap creates
+# Juju's SSH key if it's missing. When both write it, the private and public
+# keys can end up from different pairs, and the LXD bootstrap can't connect
+# to its machine. Create the key first so that neither bootstrap writes it.
+# Remove this once canonical/concierge#304 is fixed in a release. Juju 4
+# uses the ed25519 key, and Juju 3.6 the RSA one.
+keys=/home/workshop/.local/share/juju/ssh
+mkdir -p "$keys"
+for type in ed25519 rsa; do
+    key=$keys/juju_id_$type
+    if [ ! -f "$key" ]; then
+        ssh-keygen -q -t "$type" -N '' -C juju-client-key -f "$key"
+    fi
+done
+# The hook runs as the workshop user. Concierge needs root, and uses SUDO_USER
+# to set up that user's Juju.
+sudo concierge prepare --verbose --config /project/.workshop/juju/concierge.yaml
