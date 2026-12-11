@@ -1492,6 +1492,9 @@ class Juju:
                 the latest revision is revealed.
             revisions: Whether to include all revisions of the secret. Mutually
                 exclusive with *reveal* and *revision*.
+
+        Raises:
+            ValueError: if *reveal* is true and Juju couldn't get the secret's content.
         """
         args = ['show-secret', identifier, '--format', 'json']
         if reveal:
@@ -1505,6 +1508,18 @@ class Juju:
         uri_from_juju, obj = next(iter(output.items()))
         secret = {'uri': uri_from_juju, **obj}
         if reveal:
+            # Juju still succeeds if it can't get the content: it reports the error in
+            # the output and omits the content's "Data".
+            content: dict[str, Any] = obj.get('content') or {}
+            if 'Data' not in content:
+                if obj.get('error'):
+                    error = obj['error']
+                elif 'error' in content:
+                    # Juju serialises a decode error as {}, which loses the message.
+                    error = content['error'] or "couldn't decode content"
+                else:
+                    error = 'no content returned'
+                raise ValueError(f'error revealing secret {identifier!r}: {error}')
             return RevealedSecret._from_dict(secret)
         return Secret._from_dict(secret)
 
