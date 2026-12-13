@@ -48,6 +48,8 @@ def juju_non_snap(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr('shutil.which', lambda _: '/snap/bin/juju')
     """
     monkeypatch.setattr('shutil.which', lambda _: '/bin/juju')  # type: ignore
+    # Don't follow a real /snap/bin/juju alias in tests that patch shutil.which to a snap path.
+    monkeypatch.setattr('os.path.islink', lambda _: False)  # type: ignore
 
 
 @pytest.fixture
