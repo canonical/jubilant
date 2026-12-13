@@ -1824,10 +1824,22 @@ class Juju:
         return which is not None and '/snap/' in which
 
     @functools.cached_property
+    def _snap_name(self) -> str:
+        """Snap instance name, such as ``juju``, or ``juju_3`` for a parallel install."""
+        which = shutil.which(self.cli_binary)
+        assert which is not None
+        # Commands in /snap/bin are named "<instance>" or "<instance>.<app>". An alias
+        # is a relative symlink to one of those, so follow it to get the instance name.
+        if os.path.islink(which) and '/' not in (target := os.readlink(which)):
+            which = target
+        return os.path.basename(which).split('.')[0]
+
+    @functools.cached_property
     def _temp_dir(self) -> str:
         if self._juju_is_snap:
-            # If Juju is running as a snap, we can't use /tmp, so put temp files here instead.
-            temp_dir = os.path.expanduser('~/snap/juju/common')
+            # If Juju is running as a snap, we can't use /tmp, so put temp files in the
+            # snap's own directory instead.
+            temp_dir = os.path.expanduser(f'~/snap/{self._snap_name}/common')
             os.makedirs(temp_dir, exist_ok=True)
             return temp_dir
         else:
