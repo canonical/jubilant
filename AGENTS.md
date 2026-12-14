@@ -16,7 +16,7 @@ make unit ARGS='-k test_defaults'                    # Test by name pattern
 make help                   # Run to see all available commands
 ```
 
-The `dev` Workshop in `.workshop/` has the same tooling in a container: `workshop run dev all` (or `format`, `lint`, `unit`) runs the matching `make` target. See CONTRIBUTING.md.
+The `dev` Workshop in `.workshop/` has the same tooling in a container: `workshop run dev all` (or `format`, `lint`, `unit`) runs the matching `make` target. The `integration` Workshop is a virtual machine with Juju controllers for the integration tests: `workshop run integration integration-k8s` (or `integration-machine`, `pack`). See CONTRIBUTING.md.
 
 ## Code and Documentation Style
 

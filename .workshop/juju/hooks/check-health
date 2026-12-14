@@ -1,0 +1,9 @@
+# Hooks don't run with the workshop user's login environment, so run juju as
+# that user to find the controllers concierge bootstrapped.
+for controller in concierge-lxd concierge-k8s; do
+    if ! sudo -u workshop -H /snap/bin/juju show-controller "$controller" >/dev/null 2>&1; then
+        workshopctl set-health error "No $controller controller"
+        exit 0
+    fi
+done
+workshopctl set-health okay

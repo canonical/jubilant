@@ -1,0 +1,3 @@
+name: juju
+version: "0.1"
+summary: Juju controllers for Jubilant's integration tests.

@@ -15,7 +15,7 @@ sdks:
 #
 # There is deliberately no integration action. Those tests need packed charms
 # and a Juju controller to deploy them to, and an unprivileged container has
-# neither. Run them on the host instead.
+# neither. Run them in the integration workshop instead.
 actions:
   all: make all
   format: make format

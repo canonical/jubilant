@@ -4,5 +4,5 @@ if command -v make >/dev/null 2>&1 &&
     test -x /home/workshop/.venvs/jubilant/bin/ruff; then
     workshopctl set-health okay
 else
-    workshopctl set-health error
+    workshopctl set-health error "make or the virtual environment is missing"
 fi
