@@ -55,7 +55,7 @@ This documentation uses the [Diátaxis documentation structure](https://diataxis
 
 - {doc}`Tutorial <tutorial/getting-started>`
 - {doc}`How-to guides <how-to/index>`
-- {doc}`Reference <reference/index>`
+- {doc}`Reference <reference/index>`, including {doc}`jubilant <reference/jubilant>`
 - {doc}`Explanation <explanation/index>`
 
 ## Releases
