@@ -31,7 +31,7 @@ You should switch to Jubilant if your integration tests currently use [pytest-op
 
 ## In this documentation
 
-````{domain} Use Jubilant
+````{domain} Jubilant
 ```{slice} API
 {doc}`Getting started <tutorial/getting-started>`
 {doc}`Design goals <explanation/design-goals>`
