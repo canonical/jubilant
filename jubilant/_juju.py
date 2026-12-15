@@ -1385,15 +1385,22 @@ class Juju:
             elif pathlib.Path(destination).is_dir():
                 # Remote source, existing local directory. Juju copies files from a Kubernetes
                 # container itself and can't copy into a directory, so name the file in the
-                # temporary directory. A glob needs scp to pick the names, which only works
-                # for machines. Then copy whatever landed in the temporary directory across.
+                # temporary directory. A glob, or a path that doesn't end in a name, needs scp
+                # to pick the names, which only works for machines.
                 remote_path = source.split(':', 1)[1]
-                name = pathlib.PurePosixPath(remote_path).name
-                is_glob = any(c in remote_path for c in '*?[')
+                name = remote_path.rstrip('/').rpartition('/')[2]
+                scp_names = name in ('', '.', '..', '~') or any(c in remote_path for c in '*?[')
                 args.append(source)
-                args.append(str(temp_dir / name) if name and not is_glob else str(temp_dir))
+                args.append(str(temp_dir) if scp_names else str(temp_dir / name))
                 self.cli(*args)
-                shutil.copytree(temp_dir, pathlib.Path(destination), dirs_exist_ok=True)
+                # Copy each item, because copytree(temp_dir, ...) would also copy the
+                # temporary directory's 0700 permissions to the destination.
+                for path in temp_dir.iterdir():
+                    target = pathlib.Path(destination) / path.name
+                    if path.is_dir():
+                        shutil.copytree(path, target, dirs_exist_ok=True)
+                    else:
+                        shutil.copy(path, target)
             else:
                 # Remote source, new local path
                 temp = str(temp_dir / '_temp')

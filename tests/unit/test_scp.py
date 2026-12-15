@@ -177,11 +177,15 @@ def test_dst_existing_dir_file_tempdir(monkeypatch: pytest.MonkeyPatch, tmp_path
     monkeypatch.setattr('subprocess.run', mock_run)
     monkeypatch.setattr('shutil.which', lambda _: '/snap/bin/juju')  # type: ignore
 
+    tmp_path.chmod(0o755)
+
     juju = jubilant.Juju()
     juju.scp('target:/var/log/source.log', str(tmp_path))
 
     assert [p.name for p in tmp_path.iterdir()] == ['source.log']
     assert (tmp_path / 'source.log').read_text() == 'REMOTE'
+    # The temporary directory is 0700, and that must not carry over to the destination.
+    assert tmp_path.stat().st_mode & 0o777 == 0o755
 
 
 def test_dst_existing_dir_glob_tempdir(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path):
@@ -202,6 +206,31 @@ def test_dst_existing_dir_glob_tempdir(monkeypatch: pytest.MonkeyPatch, tmp_path
     assert sorted(p.name for p in tmp_path.iterdir()) == ['x1.log', 'x2.log']
     assert (tmp_path / 'x1.log').read_text() == '1'
     assert (tmp_path / 'x2.log').read_text() == '2'
+
+
+@pytest.mark.parametrize('path', ['/srv/mydir/.', '/srv/mydir/..', '~', '~/', ''])
+def test_dst_existing_dir_no_name_tempdir(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, path: str
+):
+    def mock_run(args: list[str], **_: Any):
+        assert args == ['juju', 'scp', '--', '-r', f'target:{path}', mock.ANY]
+        # Juju gets the temporary directory itself, and scp copies the contents into it.
+        temp_path = pathlib.Path(args[5])
+        assert temp_path.is_dir()
+        (temp_path / 'a.txt').write_text('A')
+        (temp_path / 'sub').mkdir()
+        (temp_path / 'sub' / 'b.txt').write_text('B')
+        return subprocess.CompletedProcess(args, 0, '', '')
+
+    monkeypatch.setattr('subprocess.run', mock_run)
+    monkeypatch.setattr('shutil.which', lambda _: '/snap/bin/juju')  # type: ignore
+
+    juju = jubilant.Juju()
+    juju.scp(f'target:{path}', str(tmp_path), scp_options=['-r'])
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == ['a.txt', 'sub']
+    assert (tmp_path / 'a.txt').read_text() == 'A'
+    assert (tmp_path / 'sub' / 'b.txt').read_text() == 'B'
 
 
 def test_dst_existing_dir_dir_tempdir(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path):
