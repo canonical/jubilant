@@ -49,7 +49,14 @@ You should switch to Jubilant if your integration tests currently use [pytest-op
 ```
 ````
 
+## How this documentation is organized
+
 This documentation uses the [Diátaxis documentation structure](https://diataxis.fr/).
+
+- {doc}`Tutorial <tutorial/getting-started>`
+- {doc}`How-to guides <how-to/index>`
+- {doc}`Reference <reference/index>`
+- {doc}`Explanation <explanation/index>`
 
 ## Releases
 
