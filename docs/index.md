@@ -31,12 +31,32 @@ You should switch to Jubilant if your integration tests currently use [pytest-op
 
 ## In this documentation
 
-- [Tutorial: Getting started with Jubilant](tutorial/getting-started)
-- [How-to guides](how-to/index)
-- [Design goals](explanation/design-goals)
-- [API reference](reference/jubilant)
+````{domain} Jubilant
+```{slice} API
+{doc}`Getting started <tutorial/getting-started>`
+{doc}`Design goals <explanation/design-goals>`
+{doc}`Wait for app status <how-to/use-a-custom-wait-condition>` slice
+{doc}`Escape hatch <how-to/run-juju-cli-commands>`
+{doc}`Reference <reference/jubilant>`
+```
+
+```{slice} CLI
+{doc}`Wait for app status <how-to/use-wait-from-cli>` slice
+```
+
+```{slice} Security
+{doc}`Overview <explanation/security>`
+```
+````
+
+## How this documentation is organized
 
 This documentation uses the [Diátaxis documentation structure](https://diataxis.fr/).
+
+- {doc}`Tutorial <tutorial/getting-started>`
+- {doc}`How-to guides <how-to/index>`
+- {doc}`Reference <reference/index>`, including {doc}`jubilant <reference/jubilant>`
+- {doc}`Explanation <explanation/index>`
 
 ## Releases
 
