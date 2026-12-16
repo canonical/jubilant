@@ -75,7 +75,7 @@ def test_all_args(run: mocks.Run):
 def test_logs_output(run: mocks.Run, caplog: pytest.LogCaptureFixture):
     # The trailing new line follows the output of juju bootstrap command.
     # Jubilant should strip any newlines before logging it.
-    output = """Bootstrap complete, controller "mycontrolller" is now available
+    output = """Bootstrap complete, controller "mycontroller" is now available
 Controller machines are in the "controller" model
 
 Now you can run
