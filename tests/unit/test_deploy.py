@@ -28,6 +28,8 @@ def test_defaults_with_model(run: mocks.Run):
 
 
 def test_logs_output(run: mocks.Run, caplog: pytest.LogCaptureFixture):
+    # The trailing new line follows the output of juju deploy command.
+    # Jubilant should strip any newlines before logging it.
     output = 'Deployed "xyz" from charm-hub charm "xyz", revision 42 in channel latest/stable\n'
     run.handle(['juju', 'deploy', 'xyz'], stderr=output)
     juju = jubilant.Juju()
@@ -37,7 +39,7 @@ def test_logs_output(run: mocks.Run, caplog: pytest.LogCaptureFixture):
 
     logs = [r for r in caplog.records if r.msg.startswith('deploy output:')]
     assert len(logs) == 1
-    assert logs[0].getMessage() == 'deploy output:\n' + output
+    assert logs[0].getMessage() == 'deploy output:\n' + output.strip()
 
 
 def test_all_args(run: mocks.Run):

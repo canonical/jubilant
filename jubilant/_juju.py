@@ -529,7 +529,7 @@ class Juju:
             args.extend(['--metadata-source', metadata_source])
 
         _, stderr = self._cli(*args, include_model=False)
-        logger.info('bootstrap output:\n%s', stderr)
+        logger.info('bootstrap output:\n%s', stderr.strip())
 
     def cli(self, *args: str, include_model: bool = True, stdin: str | None = None) -> str:
         """Run a Juju CLI command and return its standard output.
@@ -783,7 +783,7 @@ class Juju:
                 args.append('--trust')
 
             _, stderr = self._cli(*args)
-            logger.info('deploy output:\n%s', stderr)
+            logger.info('deploy output:\n%s', stderr.strip())
 
     def destroy_model(
         self,
