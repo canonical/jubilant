@@ -153,15 +153,15 @@ SINGLE_SECRET_WITH_ACCESS_REVISIONS = {
     }
 }
 
-# Juju reports an error getting the value at the top level and omits the content.
-SINGLE_SECRET_REVEAL_ERROR = {
+# Juju can report a top-level error like this whether or not --reveal is used.
+SINGLE_SECRET_ERROR = {
     'd1ehcifmp25c76e01vhg': {
         'revision': 1,
         'owner': 'example-charm',
         'label': 'example-charm-secret',
         'created': '2025-06-26T09:43:38Z',
         'updated': '2025-06-26T09:43:38Z',
-        'error': 'secret backend "vault" not found',
+        'error': 'owner tag kind "user" not valid',
     }
 }
 

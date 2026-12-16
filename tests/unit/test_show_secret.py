@@ -5,8 +5,8 @@ import pytest
 import jubilant
 from tests.unit.fake_secrets import (
     SINGLE_SECRET,
+    SINGLE_SECRET_ERROR,
     SINGLE_SECRET_REVEAL_DECODE_ERROR,
-    SINGLE_SECRET_REVEAL_ERROR,
     SINGLE_SECRET_REVEAL_NO_CONTENT,
     SINGLE_SECRET_REVEALED,
     SINGLE_SECRET_REVEALED_JUJU35,
@@ -145,11 +145,11 @@ def test_get_secret_with_access_revealed(run: mocks.Run):
 def test_get_secret_with_reveal_error(run: mocks.Run):
     run.handle(
         ['juju', 'show-secret', 'example-charm-secret', '--format', 'json', '--reveal'],
-        stdout=json.dumps(SINGLE_SECRET_REVEAL_ERROR),
+        stdout=json.dumps(SINGLE_SECRET_ERROR),
     )
     juju = jubilant.Juju()
 
-    with pytest.raises(ValueError, match='secret backend "vault" not found'):
+    with pytest.raises(ValueError, match='owner tag kind "user" not valid'):
         juju.show_secret('example-charm-secret', reveal=True)
 
 
@@ -161,7 +161,7 @@ def test_get_secret_with_reveal_decode_error(run: mocks.Run):
     juju = jubilant.Juju()
 
     with pytest.raises(
-        ValueError, match="error revealing secret 'example-charm-secret': couldn't decode"
+        ValueError, match="error getting secret 'example-charm-secret': couldn't decode"
     ):
         juju.show_secret('example-charm-secret', reveal=True)
 
@@ -173,5 +173,18 @@ def test_get_secret_with_reveal_no_content(run: mocks.Run):
     )
     juju = jubilant.Juju()
 
-    with pytest.raises(ValueError, match='no content returned'):
+    with pytest.raises(
+        ValueError, match="error getting secret 'example-charm-secret': no content"
+    ):
         juju.show_secret('example-charm-secret', reveal=True)
+
+
+def test_get_secret_with_error(run: mocks.Run):
+    run.handle(
+        ['juju', 'show-secret', 'example-charm-secret', '--format', 'json'],
+        stdout=json.dumps(SINGLE_SECRET_ERROR),
+    )
+    juju = jubilant.Juju()
+
+    with pytest.raises(ValueError, match='owner tag kind "user" not valid'):
+        juju.show_secret('example-charm-secret')
