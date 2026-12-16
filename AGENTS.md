@@ -42,7 +42,7 @@ The `Juju` class is the main entry point. Every public method except `wait` corr
 
 ### Type System: `jubilant/statustypes.py`, `modeltypes.py`, `secrettypes.py`
 
-Frozen dataclasses representing structured Juju output. Each has a `_from_dict()` class method for parsing JSON. These are all generated automatically from the Juju Go code, and should *never* be modified by AI.
+Frozen dataclasses representing structured Juju output. Each has a `_from_dict()` class method for parsing JSON. These are all generated automatically from the Juju Go code, and should not generally be modified by AI (except for adding error handling and the like).
 
 ### Wait Pattern: `jubilant/_all_any.py`
 
