@@ -1,3 +1,33 @@
+# 1.16.0 - 18 Dec 2026
+
+## Features
+
+* Log the output of `juju deploy` (#493)
+* Provide more information about wait failures (#492)
+
+## Fixes
+
+* Keep `Access` objects in `show_secret(reveal=True)` (#487)
+* Copy `add_credential` files for snap Juju (#488)
+* Use the snap's own directory for temporary files with `parallel-installed` Juju (#494)
+* Raise Juju's error when `show_secret(reveal=True)` can't get the content (#495)
+
+## Documentation
+
+* Fix the wait docstring 'Raises' clause: exception notes aren't used (#476)
+* Remove unavailable `rst2html` dependency (#477)
+* Add topic index to homepage (#498)
+
+## Chores
+
+* Clean up log messages of `bootstrap` and `deploy` (#496)
+
+## Tests
+
+* Assert on temporary file content, not how it was written (#475)
+* Don't leave files and credentials behind after integration tests (#479)
+* Retry the snappass connection until it's listening (#478)
+
 # 1.15.0 - 20 Nov 2026
 
 ## Features
