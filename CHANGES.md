@@ -21,7 +21,6 @@
 ## Chores
 
 * Clean up log messages of `bootstrap` and `deploy` (#496)
-* Add note about restricting PRs to collaborators during break (#499)
 
 ## Tests
 
