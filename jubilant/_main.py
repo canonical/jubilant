@@ -136,7 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = arg_parser.parse_args(argv)
 
     if args.command == 'version':
-        print(jubilant.__version__)
+        print(jubilant.__version__)  # noqa: T201
         return 0
 
     if args.quiet:
@@ -181,7 +181,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except KeyboardInterrupt:
         logger.error('Keyboard interrupt received while waiting')
         return 130  # The same exit code Python uses by default.
-    except Exception as error:
+    # Report any other error from the wait, including one raised by the user's
+    # ready or error expression, and exit non-zero rather than showing a traceback.
+    except Exception as error:  # noqa: BLE001
         logger.error('Exception while waiting: %r', error)
         return 1
 
