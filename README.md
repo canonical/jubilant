@@ -1,5 +1,7 @@
 # Jubilant, the joyful library for driving Juju
 
+**NOTE: We've restricted opening PRs to collaborators during Canonical's end-of-year break. We'll be resting and spending time with family, and back open for business early to mid January.**
+
 Jubilant is a Python library that wraps the [Juju](https://canonical.com/juju) CLI, primarily for use in charm integration tests. It provides methods that map 1:1 to Juju CLI commands, but with a type-annotated, Pythonic interface.
 
 You should consider switching to Jubilant if your integration tests currently use [pytest-operator](https://github.com/charmed-kubernetes/pytest-operator) (and they probably do). Jubilant has an API you'll pick up quickly, and it avoids some of the pain points of [python-libjuju](https://github.com/juju/python-libjuju/), such as websocket failures and having to use `async`. Read our [design goals](https://canonical.com/juju/docs/jubilant/explanation/design-goals).
