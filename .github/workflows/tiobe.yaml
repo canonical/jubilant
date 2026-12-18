@@ -45,3 +45,14 @@ jobs:
           ticsAuthToken: ${{ secrets.TICSAUTHTOKEN }}
           project: jubilant
           installTics: true
+
+  open-issue-on-failure-if-scheduled:
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    needs: [TICS]
+    permissions:
+      issues: write
+      actions: read  # for its enrich job
+    secrets:
+      # For its enrich job -- can only be read in the ai-failure-triage environment.
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    uses: $/.github/workflows/notify-scheduled-failure.yaml
