@@ -103,6 +103,16 @@ select = [
     "D",
     # flake8-annotations
     "ANN",
+    # flake8-blind-except
+    "BLE001",
+    # pygrep-hooks: blanket noqa
+    "PGH004",
+    # flake8-pytest-style: assert on exception in except block
+    "PT017",
+    # flake8-print
+    "T201",
+    # tryceratops: useless try-except
+    "TRY203",
 ]
 ignore = [
     # Function argument `x` is shadowing a Python builtin
@@ -156,6 +166,12 @@ builtins-ignorelist = ["id", "min", "map", "range", "type", "input", "format"]
     # Missing return type annotation for public/private function
     "ANN201",
     "ANN202",
+    # `print` found
+    "T201",
+]
+# The PR title script prints as its output.
+".github/*" = [
+    "T201",
 ]
 
 [tool.pyright]
