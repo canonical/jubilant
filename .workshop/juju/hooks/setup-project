@@ -1,0 +1,5 @@
+# Bootstrapping both controllers takes around 20 minutes.
+set -e
+# The hook runs as the workshop user. Concierge needs root, and uses SUDO_USER
+# to set up that user's Juju.
+sudo concierge prepare --verbose --config /project/.workshop/juju/concierge.yaml
