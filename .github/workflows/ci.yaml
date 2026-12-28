@@ -80,17 +80,12 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_CHANNEL: ${{ github.event.inputs.channel }}
         run: |
-          # 4.1/stable does not exist yet, so it is only included for non-stable risks.
           if [ "$EVENT_NAME" = "schedule" ]; then
-            CHANNELS='["3.6/stable", "3.6/edge", "4.0/stable", "4.0/edge", "4.1/edge"]'
+            CHANNELS='["3.6/stable", "3.6/edge", "4.0/stable", "4.0/edge", "4.1/stable", "4.1/edge"]'
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            if [ "$INPUT_CHANNEL" = "stable" ]; then
-              CHANNELS='["3.6/stable", "4.0/stable"]'
-            else
-              CHANNELS="[\"3.6/$INPUT_CHANNEL\", \"4.0/$INPUT_CHANNEL\", \"4.1/$INPUT_CHANNEL\"]"
-            fi
+            CHANNELS="[\"3.6/$INPUT_CHANNEL\", \"4.0/$INPUT_CHANNEL\", \"4.1/$INPUT_CHANNEL\"]"
           else
-            CHANNELS='["3.6/stable", "4.0/stable"]'
+            CHANNELS='["3.6/stable", "4.0/stable", "4.1/stable"]'
           fi
           echo "juju-channels=$CHANNELS" >> "$GITHUB_OUTPUT"
 
