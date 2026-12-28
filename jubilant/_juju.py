@@ -1602,6 +1602,8 @@ class Juju:
                 From Juju 4.1, ``-i`` doesn't apply to the connection to the controller.
                 Use *ssh_key* for that.
             user: User account to make connection with. Defaults to ``ubuntu`` account.
+                With the Juju 4.1 CLI or later, connecting to a machine as a different user
+                requires *direct*.
             ssh_key: Path to an SSH private key to authenticate with the controller's SSH server.
                 The matching public key must be added to the model first, using
                 :meth:`add_ssh_key`. Requires Juju 4.1 or later.
